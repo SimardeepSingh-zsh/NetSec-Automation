@@ -88,7 +88,8 @@ function dns_test(){
 function resolv_conf(){
 	# Creating resolv.conf overide
 	echo "nameserver 127.0.2.1" | sudo tee /etc/resolv.conf.override
-	sudo chmod 0777 /etc/resolv.conf.override
+	# Must not be world-writable: any local user could redirect all DNS.
+	sudo chmod 0644 /etc/resolv.conf.override
 	sudo chown root:root /etc/resolv.conf.override
 
 	# Create NetMan script
@@ -114,7 +115,7 @@ function conf_dnsmasq(){
 	notification "Creating backups for original configuration"
 	sudo cp /etc/dnsmasq.d backup-*
 	notification "Writing new configuration"
-	echo -e"# Redirect everything to dnscrypt-proxy
+	echo -e "# Redirect everything to dnscrypt-proxy
 server=127.0.2.1
 no-resolv
 proxy-dnssec" | sudo tee /etc/dnsmasq.d/dnscrypt-proxy
@@ -153,6 +154,7 @@ function dnscrypt(){
 	fi
 
 	if [[ -z $(which dnscrypt-proxy) ]]; then
+		d=0
 		os=$(uname -a)
 		case $os in
 			# Does $os contain 'Debian'?
@@ -160,7 +162,9 @@ function dnscrypt(){
 			d=1
 			;;
 		esac
-		if [[ d=1 ]]; then
+		# Was 'if [[ d=1 ]]', which is always true and added Debian
+		# testing/unstable sources on every distribution (including Ubuntu).
+		if [[ $d == 1 ]]; then
 			# It is essential to add these sources in order to
 			# properly install and configure DNSCrypt-proxy on Debian
 			echo "deb https://deb.debian.org/debian/ testing main" | sudo tee /etc/apt/sources.list.d/testing.list
@@ -245,27 +249,19 @@ safe. This version also installs 'pwgen' in order to
 generate secure passwords conveniently.\n"
 	read -p 'Start installation? [Y]es/[N]o: ' choice
 	if [[ $choice == 'y' || $choice == 'Y' ]]; then
-		notification "Installing VeraCrypt" && sleep 2
-		# Create dir to extract tar to
-		mkdir veracrypt && cd veracrypt
-		wget -O veracrypt.tar.bz2 https://launchpad.net/veracrypt/trunk/1.23/+download/veracrypt-1.23-setup.tar.bz2
-		tar -xvjf veracrypt.tar.bz2 || warning "Something went wrong" && exit 1
-
-		MACHINE_TYPE=`uname -m`
-		if [[ ${MACHINE_TYPE} == 'x86_64' ]]; then
-			chmod +x veracrypt-1.23-setup-gui-x64
-			./veracrypt-1.23-setup-gui-x64 && notification "Installed VeraCrypt"
-		else
-			chmod +x veracrypt-1.23-setup-gui-x86
-			./veracrypt-1.23-setup-gui-x86 && notification "Installed VeraCrypt"
+		# This used to download and run the VeraCrypt 1.23 installer (2018,
+		# with published vulnerabilities fixed in later releases) without
+		# verifying its signature. Install a current, verified release instead.
+		if [[ -z $(which veracrypt) ]]; then
+			notification_b "Install VeraCrypt manually: download the current Linux package from"
+			echo "  https://veracrypt.fr/en/Downloads.html"
+			echo "and verify it with the VeraCrypt PGP key before installing."
 		fi
-		# Back to depconf dir
-		cd ..
 
 		# Install pwgen for secure password generation
 		if [[ -z $(which pwgen) ]]; then
 			notification "Installing 'pwgen' for secure password generation." && sleep 2
-			sudo apt-get -y pwgen || warning "Something went wrong" && exit 1
+			sudo apt-get install -y pwgen || { warning "Something went wrong"; exit 1; }
 		fi
 	fi
 	}
