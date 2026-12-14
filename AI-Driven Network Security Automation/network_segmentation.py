@@ -15,9 +15,3 @@ def create_vlan(vlan_id):
 if __name__ == "__main__":
     vlan_id = 100
     create_vlan(vlan_id)
-
-    pass
-
-if __name__ == "__main__":
-    vlan_id = 100
-    create_vlan(vlan_id)

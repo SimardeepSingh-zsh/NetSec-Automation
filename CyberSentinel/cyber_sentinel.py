@@ -12,7 +12,11 @@ class ThreatDetection:
     def fetch_threat_data(self):
         all_threat_data = []
         for feed in self.threat_feeds:
-            response = requests.get(feed)
+            try:
+                response = requests.get(feed, timeout=15)
+            except requests.RequestException as exc:
+                print(f"Skipping {feed}: {exc}")
+                continue
             if response.status_code == 200:
                 threat_data = response.json()
                 all_threat_data.extend(threat_data)
