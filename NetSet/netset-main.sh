@@ -190,7 +190,7 @@ function chmac(){
 
 function status(){
 	# This function provides a quick overview of the network status
-	if [[ stus == 1 ]]; then logo; fi
+	if [[ $stus == 1 ]]; then logo; fi
 
 	notification "Loading status information..." && sleep 2
 

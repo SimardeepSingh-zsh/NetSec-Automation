@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.env
+# Device config backups and logs written by the scripts can contain secrets
+backups/
+*.log
+network_monitor.db

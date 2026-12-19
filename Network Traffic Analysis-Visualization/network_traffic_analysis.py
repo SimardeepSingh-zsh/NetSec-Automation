@@ -1,3 +1,5 @@
+import os
+
 from scapy.all import sniff, IP, TCP
 from matplotlib import pyplot as plt
 import time
@@ -27,8 +29,11 @@ def handle_packet(packet):
             else:
                 syn_counts[syn_key] += 1
 
-# Sniff the network
-sniff(prn=handle_packet)
+# Sniff the network for a bounded time. Without a timeout sniff() never
+# returns (so nothing below ran), and store=False stops scapy from keeping
+# every packet in memory.
+CAPTURE_SECONDS = int(os.environ.get('CAPTURE_SECONDS', '60'))
+sniff(prn=handle_packet, store=False, timeout=CAPTURE_SECONDS)
 
 # Create lists for the x and y values of the plot
 x_values = list(packet_counts.keys())
